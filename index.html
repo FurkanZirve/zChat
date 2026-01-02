@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>zChat</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: radial-gradient(circle at top, #1a1a1a, #0b0b0b);
+    font-family: Arial, Helvetica, sans-serif;
+    color: #eee;
+}
+
+.chat-area {
+    width: 60%;
+    max-width: 800px;
+    min-width: 320px;
+    background: #121212;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    padding: 15px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+
+h3 {
+    margin: 0 0 10px;
+    text-align: center;
+    font-weight: normal;
+}
+
+#chat {
+    height: 320px;
+    overflow-y: auto;
+    background: #0e0e0e;
+    border: 1px solid #222;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+}
+
+.mbox {
+    margin-bottom: 6px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid #2a2a2a;
+    word-break: break-word;
+}
+
+.chat-text-input {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.chat-text-input input {
+    flex: 1;
+    background: #0b0b0b;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 10px;
+    color: #eee;
+    outline: none;
+}
+
+.chat-text-input button {
+    width: 120px;
+    background: linear-gradient(135deg, #3a3a3a, #1f1f1f);
+    border: 1px solid #444;
+    border-radius: 8px;
+    color: #eee;
+    cursor: pointer;
+}
+
+#response {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #888;
+}
+</style>
+</head>
+
+<body>
+
+<div class="chat-area">
+    <h3>zChat</h3>
+    <div id="chat"></div>
+
+    <div class="chat-text-input">
+        <input id="msg" placeholder="Type something..">
+        <button onclick="send()">Send</button>
+    </div>
+
+    <div id="response"></div>
+</div>
+
+<script>
+function escapeHtml(t){
+    return t.replace(/[&<>"']/g, m =>
+        ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m])
+    );
+}
+
+function load(){
+    fetch('/mboxs')
+    .then(r => r.json())
+    .then(d => {
+        let chat = document.getElementById("chat");
+        chat.innerHTML = "";
+        d.forEach(x => {
+            let div = document.createElement("div");
+            div.className = "mbox";
+            div.style.color = x.color;
+            div.innerHTML = escapeHtml(x.msg);
+            chat.appendChild(div);
+        });
+        chat.scrollTop = chat.scrollHeight;
+    });
+}
+
+function send(){
+    let input = document.getElementById("msg");
+    let response = document.getElementById("response");
+    let msg = input.value.trim();
+    if (!msg) return;
+
+    fetch('/send', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({msg: msg})
+    })
+    .then(r => r.json())
+    .then(a => {
+        response.innerText = a.response;
+        input.value = "";
+        input.focus();
+    });
+}
+
+document.getElementById("msg").addEventListener("keydown", e => {
+    if (e.key === "Enter") send();
+});
+
+setInterval(load, 1000);
+load();
+</script>
+
+</body>
+</html>
